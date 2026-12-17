@@ -17,8 +17,11 @@ namespace AmazoniaRPG.Battle
         private static void EnsureBattle()
         {
             if (FindObjectOfType<BattleManager>() != null) return;
+            var sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            // Só auto-cria na cena de batalha/protótipo para não poluir outras cenas.
+            if (!string.IsNullOrEmpty(sceneName) && sceneName.IndexOf("Battle", System.StringComparison.OrdinalIgnoreCase) < 0) return;
 
-            var root = new GameObject("BattleBootstrap");
+            var root = new GameObject("BattleBootstrapRuntime");
             var bootstrap = root.AddComponent<BattleBootstrap>();
             bootstrap.Build();
         }
@@ -35,8 +38,8 @@ namespace AmazoniaRPG.Battle
                 var cam = camGo.AddComponent<Camera>();
                 cam.clearFlags = CameraClearFlags.SolidColor;
                 cam.backgroundColor = scenario.Contains("Trapiche") ? new Color(0.45f, 0.7f, 0.85f) : new Color(0.55f, 0.75f, 0.55f);
-                camGo.transform.position = new Vector3(0, 6, -10);
-                camGo.transform.rotation = Quaternion.Euler(25, 0, 0);
+                camGo.transform.position = new Vector3(0, 5.8f, -9.5f);
+                camGo.transform.rotation = Quaternion.Euler(24f, 0f, 0f);
                 camGo.AddComponent<AudioListener>();
             }
 
@@ -46,7 +49,7 @@ namespace AmazoniaRPG.Battle
                 var lightGo = new GameObject("Directional Light");
                 var light = lightGo.AddComponent<Light>();
                 light.type = LightType.Directional;
-                light.intensity = scenario.Contains("Tenda") ? 0.9f : 1.1f;
+                light.intensity = scenario.Contains("Tenda") ? 0.95f : 1.15f;
                 light.color = scenario.Contains("Feira") ? new Color(1f, 0.95f, 0.85f) : Color.white;
                 lightGo.transform.rotation = Quaternion.Euler(50, -30, 0);
             }
@@ -54,6 +57,7 @@ namespace AmazoniaRPG.Battle
             // Arena
             var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
             ground.name = "ArenaGround";
+            ground.transform.position = Vector3.zero;
             ground.transform.localScale = new Vector3(2.2f, 1f, 1.2f);
             var gr = ground.GetComponent<Renderer>();
             if (gr != null)
@@ -66,15 +70,18 @@ namespace AmazoniaRPG.Battle
             BuildScenarioProps(scenario);
 
             var heroesRoot = new GameObject("HeroesRoot").transform;
-            heroesRoot.position = new Vector3(0, 0f, -2.5f);
+            heroesRoot.position = new Vector3(0f, 0f, -2.5f);
             var enemiesRoot = new GameObject("EnemiesRoot").transform;
-            enemiesRoot.position = new Vector3(0, 0f, 2.5f);
+            enemiesRoot.position = new Vector3(0f, 0f, 2.5f);
 
             // UI
             var canvasGo = new GameObject("BattleCanvas");
             var canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvasGo.AddComponent<CanvasScaler>();
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1280, 720);
+            scaler.matchWidthOrHeight = 0.5f;
             canvasGo.AddComponent<GraphicRaycaster>();
 
             if (FindObjectOfType<UnityEngine.EventSystems.EventSystem>() == null)
@@ -85,8 +92,9 @@ namespace AmazoniaRPG.Battle
             }
 
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (font == null) font = Resources.GetBuiltinResource<Font>("Arial.ttf");
 
-            Text MakeText(string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax, int size, TextAnchor align)
+            Text MakeText(string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax, int size, TextAnchor align, Color? color = null)
             {
                 var go = new GameObject(name);
                 go.transform.SetParent(canvasGo.transform, false);
@@ -94,12 +102,24 @@ namespace AmazoniaRPG.Battle
                 t.font = font;
                 t.fontSize = size;
                 t.alignment = align;
-                t.color = Color.white;
+                t.color = color ?? Color.white;
                 t.horizontalOverflow = HorizontalWrapMode.Wrap;
                 t.verticalOverflow = VerticalWrapMode.Overflow;
+                t.supportRichText = false;
                 var rt = t.rectTransform;
                 rt.anchorMin = anchorMin; rt.anchorMax = anchorMax; rt.offsetMin = offsetMin; rt.offsetMax = offsetMax;
                 return t;
+            }
+
+            Image MakePanel(string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax, Color color)
+            {
+                var go = new GameObject(name);
+                go.transform.SetParent(canvasGo.transform, false);
+                var img = go.AddComponent<Image>();
+                img.color = color;
+                var rt = go.GetComponent<RectTransform>();
+                rt.anchorMin = anchorMin; rt.anchorMax = anchorMax; rt.offsetMin = offsetMin; rt.offsetMax = offsetMax;
+                return img;
             }
 
             Button MakeButton(string name, string label, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
@@ -107,8 +127,13 @@ namespace AmazoniaRPG.Battle
                 var go = new GameObject(name);
                 go.transform.SetParent(canvasGo.transform, false);
                 var img = go.AddComponent<Image>();
-                img.color = new Color(0.15f, 0.15f, 0.15f, 0.85f);
+                img.color = new Color(0.15f, 0.15f, 0.15f, 0.90f);
                 var btn = go.AddComponent<Button>();
+                var colors = btn.colors;
+                colors.highlightedColor = new Color(0.28f, 0.45f, 0.25f, 1f);
+                colors.pressedColor = new Color(0.18f, 0.35f, 0.18f, 1f);
+                colors.disabledColor = new Color(0.25f, 0.25f, 0.25f, 0.6f);
+                btn.colors = colors;
                 var txt = MakeText(name + "_Label", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, 20, TextAnchor.MiddleCenter);
                 txt.transform.SetParent(go.transform, false);
                 txt.text = label;
@@ -117,22 +142,30 @@ namespace AmazoniaRPG.Battle
                 return btn;
             }
 
-            var title = MakeText("Title", new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -60), new Vector2(0, -10), 28, TextAnchor.MiddleCenter);
+            MakePanel("TopBar", new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -95), new Vector2(0, 0), new Color(0f, 0f, 0f, 0.45f));
+            var title = MakeText("Title", new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -48), new Vector2(0, -6), 30, TextAnchor.MiddleCenter);
             title.text = "Amazonia RPG - Primeira Batalha (4v4)";
 
-            var subtitle = MakeText("Scenario", new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -86), new Vector2(0, -58), 18, TextAnchor.MiddleCenter);
-            subtitle.text = "Cenario: " + scenario + " (clique Trocar Cenario)";
+            var subtitle = MakeText("Scenario", new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -86), new Vector2(0, -48), 18, TextAnchor.MiddleCenter);
+            subtitle.text = "Cenario: " + scenario + "  |  clique em Trocar Cenario";
 
-            var status = MakeText("Status", new Vector2(0, 0), new Vector2(1, 0), new Vector2(20, 90), new Vector2(-20, 140), 22, TextAnchor.MiddleCenter);
-            status.text = "Preparando batalha...";
-
-            var hp = MakeText("HP", new Vector2(0, 1), new Vector2(1, 1), new Vector2(20, -280), new Vector2(-20, -95), 16, TextAnchor.UpperLeft);
+            MakePanel("HPPanel", new Vector2(0, 1), new Vector2(0, 1), new Vector2(10, -330), new Vector2(520, -100), new Color(0f, 0f, 0f, 0.35f));
+            var hp = MakeText("HP", new Vector2(0, 1), new Vector2(0, 1), new Vector2(20, -322), new Vector2(510, -108), 17, TextAnchor.UpperLeft);
             hp.text = "HP";
 
-            var attackBtn = MakeButton("AttackButton", "Atacar", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-330, 20), new Vector2(-130, 70));
-            var restartBtn = MakeButton("RestartButton", "Reiniciar", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-110, 20), new Vector2(110, 70));
-            var scenarioBtn = MakeButton("ScenarioButton", "Trocar Cenario", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(130, 20), new Vector2(360, 70));
-            scenarioBtn.onClick.AddListener(() => { scenarioIndex = (scenarioIndex + 1) % ScenarioNames.Length; UnityEngine.SceneManagement.SceneManager.LoadScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name); });
+            MakePanel("StatusPanel", new Vector2(0, 0), new Vector2(1, 0), new Vector2(120, 78), new Vector2(-120, 128), new Color(0f, 0f, 0f, 0.45f));
+            var status = MakeText("Status", new Vector2(0, 0), new Vector2(1, 0), new Vector2(130, 82), new Vector2(-130, 124), 22, TextAnchor.MiddleCenter);
+            status.text = "Preparando batalha...";
+
+            var attackBtn = MakeButton("AttackButton", "Atacar", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-330, 18), new Vector2(-130, 68));
+            var restartBtn = MakeButton("RestartButton", "Reiniciar", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(-110, 18), new Vector2(110, 68));
+            var scenarioBtn = MakeButton("ScenarioButton", "Trocar Cenario", new Vector2(0.5f, 0), new Vector2(0.5f, 0), new Vector2(130, 18), new Vector2(360, 68));
+            scenarioBtn.onClick.AddListener(() =>
+            {
+                scenarioIndex = (scenarioIndex + 1) % ScenarioNames.Length;
+                var active = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+                UnityEngine.SceneManagement.SceneManager.LoadScene(active.name);
+            });
 
             var managerGo = new GameObject("BattleManager");
             var manager = managerGo.AddComponent<BattleManager>();

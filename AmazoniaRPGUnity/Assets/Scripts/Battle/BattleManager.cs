@@ -26,8 +26,16 @@ namespace AmazoniaRPG.Battle
 
         private void Start()
         {
-            if (attackButton != null) attackButton.onClick.AddListener(OnAttackClicked);
-            if (restartButton != null) restartButton.onClick.AddListener(RestartBattle);
+            if (attackButton != null)
+            {
+                attackButton.onClick.RemoveListener(OnAttackClicked);
+                attackButton.onClick.AddListener(OnAttackClicked);
+            }
+            if (restartButton != null)
+            {
+                restartButton.onClick.RemoveListener(RestartBattle);
+                restartButton.onClick.AddListener(RestartBattle);
+            }
             SetupBattle();
         }
 
@@ -51,29 +59,28 @@ namespace AmazoniaRPG.Battle
 
         private void SpawnSide(List<BattleUnit> list, Transform root, GameObject prefab, bool isHero, string[] names)
         {
+            if (names == null) return;
             for (int i = 0; i < names.Length; i++)
             {
-                Vector3 pos = root != null ? root.position : Vector3.zero;
-                pos += new Vector3((i - 1.5f) * 1.8f, 0f, 0f);
+                Vector3 slotPos = (root != null ? root.position : Vector3.zero) + new Vector3((i - 1.5f) * 1.8f, 0f, 0f);
                 GameObject go;
                 if (prefab != null)
                 {
-                    go = Instantiate(prefab, pos, Quaternion.identity, root);
-                    // Face the opposing side for readability.
-                    go.transform.rotation = Quaternion.Euler(0, isHero ? 0f : 180f, 0);
-                    // Ensure consistent scale (some imported prefabs may vary).
-                    if (go.transform.localScale == Vector3.zero) go.transform.localScale = Vector3.one;
+                    go = Instantiate(prefab, slotPos, Quaternion.identity, root);
+                    go.name = (isHero ? "H_" : "E_") + names[i];
+                    NormalizeSpawnedUnit(go, slotPos, isHero);
                 }
                 else
                 {
                     go = GameObject.CreatePrimitive(isHero ? PrimitiveType.Capsule : PrimitiveType.Cube);
+                    go.name = (isHero ? "H_" : "E_") + names[i];
                     go.transform.SetParent(root, true);
-                    go.transform.position = pos;
+                    go.transform.position = slotPos;
+                    go.transform.rotation = Quaternion.Euler(0f, isHero ? 0f : 180f, 0f);
                     go.transform.localScale = isHero ? new Vector3(0.8f, 1f, 0.8f) : new Vector3(0.9f, 0.9f, 0.9f);
                     var r = go.GetComponent<Renderer>();
                     if (r != null) r.material.color = isHero ? new Color(0.2f, 0.6f, 1f) : new Color(0.9f, 0.3f, 0.2f);
                 }
-                go.name = (isHero ? "H_" : "E_") + names[i];
 
                 var unit = go.GetComponent<BattleUnit>();
                 if (unit == null) unit = go.AddComponent<BattleUnit>();
@@ -84,6 +91,60 @@ namespace AmazoniaRPG.Battle
                 unit.AttackPower = isHero ? 6 : 5;
                 list.Add(unit);
             }
+        }
+
+        private static void NormalizeSpawnedUnit(GameObject go, Vector3 slotPos, bool isHero)
+        {
+            if (go == null) return;
+            // Encara o lado oposto: heróis olham para +Z (inimigos), inimigos para -Z (heróis).
+            go.transform.rotation = Quaternion.Euler(0f, isHero ? 0f : 180f, 0f);
+
+            // Ajusta escala e altura com base no tamanho real do prefab importado.
+            var bounds = GetWorldBounds(go);
+            float height = bounds.size.y;
+            if (height > 0.01f)
+            {
+                float targetHeight = 1.8f;
+                float scale = targetHeight / height;
+                // Evita explosões/miniaturas absurdas caso o asset venha fora do padrão.
+                scale = Mathf.Clamp(scale, 0.2f, 3.0f);
+                go.transform.localScale = go.transform.localScale * scale;
+                bounds = GetWorldBounds(go);
+            }
+            else
+            {
+                // Fallback seguro quando não há renderer (asset vazio/inesperado).
+                if (go.transform.localScale == Vector3.zero) go.transform.localScale = Vector3.one;
+                bounds = GetWorldBounds(go);
+            }
+
+            // Coloca o "pé" do modelo no chão (y=0 do slot) e centraliza em X/Z no slot.
+            Vector3 pos = go.transform.position;
+            if (bounds.size.sqrMagnitude > 0.0001f)
+            {
+                float lift = slotPos.y - bounds.min.y;
+                pos += new Vector3(slotPos.x - bounds.center.x, lift, slotPos.z - bounds.center.z);
+            }
+            else
+            {
+                pos = slotPos;
+            }
+            go.transform.position = pos;
+        }
+
+        private static Bounds GetWorldBounds(GameObject go)
+        {
+            var renderers = go.GetComponentsInChildren<Renderer>();
+            bool has = false;
+            Bounds b = new Bounds(go.transform.position, Vector3.zero);
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                var r = renderers[i];
+                if (r == null) continue;
+                if (!has) { b = r.bounds; has = true; }
+                else b.Encapsulate(r.bounds);
+            }
+            return b;
         }
 
         private void ClearUnits(List<BattleUnit> list, Transform root)
@@ -178,14 +239,18 @@ namespace AmazoniaRPG.Battle
 
         public void RestartBattle()
         {
-            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+            var scene = SceneManager.GetActiveScene();
+            if (scene.IsValid() && !string.IsNullOrEmpty(scene.name))
+                SceneManager.LoadScene(scene.name);
+            else
+                SceneManager.LoadScene(scene.buildIndex);
         }
 
         private void RefreshHp()
         {
             if (hpText == null) return;
-            string h = string.Join("  ", heroes.Where(x => x != null).Select(x => $"{x.DisplayName}:{Mathf.Max(0, x.Hp)}/{x.MaxHp}"));
-            string e = string.Join("  ", enemies.Where(x => x != null).Select(x => $"{x.DisplayName}:{Mathf.Max(0, x.Hp)}/{x.MaxHp}"));
+            string h = string.Join("\n", heroes.Where(x => x != null).Select(x => $"{x.DisplayName}: {Mathf.Max(0, x.Hp)}/{x.MaxHp}{(x.IsAlive ? "" : " (caido)")}"));
+            string e = string.Join("\n", enemies.Where(x => x != null).Select(x => $"{x.DisplayName}: {Mathf.Max(0, x.Hp)}/{x.MaxHp}{(x.IsAlive ? "" : " (caido)")}"));
             hpText.text = "HEROIS\n" + h + "\n\nINIMIGOS\n" + e;
         }
 

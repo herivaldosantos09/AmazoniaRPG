@@ -17,7 +17,8 @@ Regra permanente: preservar o que funciona, corrigir o que quebra, documentar o 
 
 ## Evidencias
 - 2026-12-17: prototipo criado (scripts + cena). Nao executado. Pendente.
-- 2026-12-18: codigo atualizado para usar prefabs importados (RPG Tiny Hero Duo + SimpleNaturePack) com fallback + ajuste de altura dos roots (y=0) + asmdef/UGUI para compilacao. Checagem batch Unity 6000.3.30f1: sem erros CS no log; saida com codigo 1 (inconclusivo). **Nao executado Play no Editor.** Pendente.
+- 2026-12-18: codigo atualizado para usar prefabs importados (RPG Tiny Hero Duo + SimpleNaturePack) com fallback + ajuste de altura dos roots (y=0) + asmdef/UGUI para compilacao.
+- 2026-12-18 (A2-Gameplay): normalizacao de prefabs (altura ~1.8m, pe no chao, facing), UI com CanvasScaler/paineis, robustez (listeners idempotentes, restart por nome). Checagem batch Unity 6000.3.30f1: sem erros CS no log. **Nao executado Play no Editor.** Pendente.
 - Resultado: PENDENTE
 - Falhas conhecidas: nenhuma confirmada (sem teste real).
 
@@ -29,4 +30,4 @@ Regra permanente: preservar o que funciona, corrigir o que quebra, documentar o 
 - Passo 5: Clicar Reiniciar e confirmar reset
 - Passo 6: Clicar Trocar Cenario e confirmar novo cenario carrega
 - Passo 7: Perder a batalha (herois em 0) e confirmar tela de derrota
-- Passo 8: Verificar console: sem erros criticos novos
+- Passo 8: Verificar console: sem erros criticos novos / sem NullReference
