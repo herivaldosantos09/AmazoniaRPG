@@ -44,7 +44,7 @@ namespace AmazoniaRPG.Battle
             SpawnSide(heroes, heroesRoot, heroPrefab, true, new[] { "Guardiao", "Arqueira", "Lutador", "Curandeira" });
             SpawnSide(enemies, enemiesRoot, enemyPrefab, false, new[] { "Cacador 1", "Cacador 2", "Sentinela", "Capataz" });
 
-            SetStatus("Sua vez: clique em Atacar.");
+            SetStatus("Sua vez: clique em Atacar. (Protótipo Bloco 1 - teste de regressão obrigatório antes de marcar pronto)");
             SetButtons(true);
             RefreshHp();
         }
@@ -59,6 +59,10 @@ namespace AmazoniaRPG.Battle
                 if (prefab != null)
                 {
                     go = Instantiate(prefab, pos, Quaternion.identity, root);
+                    // Face the opposing side for readability.
+                    go.transform.rotation = Quaternion.Euler(0, isHero ? 0f : 180f, 0);
+                    // Ensure consistent scale (some imported prefabs may vary).
+                    if (go.transform.localScale == Vector3.zero) go.transform.localScale = Vector3.one;
                 }
                 else
                 {

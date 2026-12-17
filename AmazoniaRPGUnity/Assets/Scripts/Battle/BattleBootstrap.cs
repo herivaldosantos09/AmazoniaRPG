@@ -1,5 +1,8 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 namespace AmazoniaRPG.Battle
 {
@@ -139,17 +142,37 @@ namespace AmazoniaRPG.Battle
             manager.hpText = hp;
             manager.attackButton = attackBtn;
             manager.restartButton = restartBtn;
+
+            // Use imported free assets when available (editor Play mode). Fallback: primitives.
+            manager.heroPrefab = LoadAssetPrefab(
+                "Assets/RPG Tiny Hero Duo/Prefab/MaleCharacterPBR.prefab",
+                "Assets/RPG Tiny Hero Duo/Prefab/MaleCharacterPolyart.prefab");
+            manager.enemyPrefab = LoadAssetPrefab(
+                "Assets/RPG Tiny Hero Duo/Prefab/FemaleCharacterPBR.prefab",
+                "Assets/RPG Tiny Hero Duo/Prefab/FemaleCharacterPolyart.prefab");
+
             // BattleManager.Start() will wire buttons and call SetupBattle().
         }
 
         private void BuildScenarioProps(string scenario)
         {
+            // Try imported SimpleNaturePack prefabs first (editor). Fallback to primitives.
+            GameObject tree = LoadAssetPrefab("Assets/SimpleNaturePack/Prefabs/Tree_01.prefab");
+            GameObject tree2 = LoadAssetPrefab("Assets/SimpleNaturePack/Prefabs/Tree_04.prefab", "Assets/SimpleNaturePack/Prefabs/Tree_02.prefab");
+            GameObject rock = LoadAssetPrefab("Assets/SimpleNaturePack/Prefabs/Rock_01.prefab");
+            GameObject bush = LoadAssetPrefab("Assets/SimpleNaturePack/Prefabs/Bush_01.prefab");
+            GameObject grass = LoadAssetPrefab("Assets/SimpleNaturePack/Prefabs/Grass_01.prefab");
+            GameObject ground = LoadAssetPrefab("Assets/SimpleNaturePack/Prefabs/Ground_01.prefab");
+
             if (scenario.Contains("Trapiche"))
             {
                 MakeProp(PrimitiveType.Cube, new Vector3(-4.5f, 0.25f, 0), new Vector3(1, 0.5f, 6), new Color(0.35f, 0.25f, 0.15f));
                 MakeProp(PrimitiveType.Cube, new Vector3(4.5f, 0.25f, 0), new Vector3(1, 0.5f, 6), new Color(0.35f, 0.25f, 0.15f));
                 MakeProp(PrimitiveType.Cube, new Vector3(0, -0.2f, 4.2f), new Vector3(8, 0.2f, 2.2f), new Color(0.2f, 0.45f, 0.75f));
                 MakeProp(PrimitiveType.Cube, new Vector3(-3, 0.4f, 3.5f), new Vector3(0.8f, 0.8f, 0.8f), new Color(0.5f, 0.35f, 0.2f));
+                PlaceNature(ground, new Vector3(0, -0.05f, 3.8f), new Vector3(1.2f, 0.5f, 0.8f));
+                PlaceNature(rock, new Vector3(3.5f, 0, 3.2f), Vector3.one);
+                PlaceNature(bush, new Vector3(-3.8f, 0, -3.5f), Vector3.one);
             }
             else if (scenario.Contains("Tenda"))
             {
@@ -157,14 +180,44 @@ namespace AmazoniaRPG.Battle
                 MakeProp(PrimitiveType.Cube, new Vector3(4.8f, 1.2f, 0), new Vector3(0.2f, 2.4f, 6), new Color(0.6f, 0.2f, 0.2f));
                 MakeProp(PrimitiveType.Cube, new Vector3(0, 2.4f, 0), new Vector3(10, 0.2f, 6.2f), new Color(0.75f, 0.6f, 0.35f));
                 MakeProp(PrimitiveType.Cube, new Vector3(3.2f, 0.4f, 3.2f), new Vector3(1.2f, 0.8f, 1.2f), new Color(0.55f, 0.4f, 0.2f));
+                PlaceNature(rock, new Vector3(-3.5f, 0, 3.3f), Vector3.one * 0.8f);
+                PlaceNature(bush, new Vector3(3.8f, 0, -3.2f), Vector3.one);
             }
             else // Clareira
             {
+                // Keep simple primitive landmarks as fallback/readability, plus nature prefabs when available.
                 MakeProp(PrimitiveType.Cylinder, new Vector3(-4.2f, 0.6f, 2.8f), new Vector3(0.6f, 0.6f, 0.6f), new Color(0.35f, 0.22f, 0.12f));
                 MakeProp(PrimitiveType.Sphere, new Vector3(-4.2f, 1.6f, 2.8f), new Vector3(1.6f, 1.2f, 1.6f), new Color(0.2f, 0.5f, 0.2f));
                 MakeProp(PrimitiveType.Cylinder, new Vector3(4.2f, 0.6f, -2.8f), new Vector3(0.6f, 0.6f, 0.6f), new Color(0.35f, 0.22f, 0.12f));
                 MakeProp(PrimitiveType.Sphere, new Vector3(4.2f, 1.6f, -2.8f), new Vector3(1.6f, 1.2f, 1.6f), new Color(0.2f, 0.5f, 0.2f));
+                PlaceNature(tree, new Vector3(-5.2f, 0, 1.5f), Vector3.one);
+                PlaceNature(tree2, new Vector3(5.2f, 0, -1.5f), Vector3.one);
+                PlaceNature(rock, new Vector3(3.6f, 0, 3.2f), Vector3.one);
+                PlaceNature(bush, new Vector3(-3.2f, 0, -3.4f), Vector3.one);
+                PlaceNature(grass, new Vector3(1.5f, 0, 3.8f), Vector3.one);
+                PlaceNature(grass, new Vector3(-1.8f, 0, -3.6f), Vector3.one);
             }
+        }
+
+        private static void PlaceNature(GameObject prefab, Vector3 pos, Vector3 scale)
+        {
+            if (prefab == null) return;
+            var go = Instantiate(prefab, pos, Quaternion.identity);
+            go.name = "Nature_" + prefab.name;
+            go.transform.localScale = scale;
+        }
+
+        private static GameObject LoadAssetPrefab(params string[] paths)
+        {
+#if UNITY_EDITOR
+            foreach (var p in paths)
+            {
+                if (string.IsNullOrEmpty(p)) continue;
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(p);
+                if (prefab != null) return prefab;
+            }
+#endif
+            return null;
         }
 
         private static void MakeProp(PrimitiveType type, Vector3 pos, Vector3 scale, Color color)

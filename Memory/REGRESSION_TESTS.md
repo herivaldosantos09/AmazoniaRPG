@@ -1,22 +1,22 @@
-﻿# Testes de regressão
+﻿# Testes de regressao
 
-Regra: nenhum teste é marcado como aprovado sem execução real.
-Regra permanente: preservar o que funciona, corrigir o que quebra, documentar o que foi aprendido, testar cada alteração, evoluir a cada versão.
+Regra: nenhum teste e marcado como aprovado sem execucao real.
+Regra permanente: preservar o que funciona, corrigir o que quebra, documentar o que foi aprendido, testar cada alteracao, evoluir a cada versao.
 
-## Checklist Bloco 1 (batalha 3D jogável)
-- [ ] Projeto Unity abre sem erro de compilação.
+## Checklist Bloco 1 (batalha 3D jogavel)
+- [ ] Projeto Unity abre sem erro de compilacao.
 - [ ] Cena BattlePrototype carrega.
-- [ ] 4 heróis e 4 inimigos aparecem na tela.
-- [ ] Botão/ação de ataque causa dano.
+- [ ] 4 herois e 4 inimigos aparecem na tela.
+- [ ] Botao/acao de ataque causa dano.
 - [ ] Vida/HP atualiza na interface.
-- [ ] Turno passa corretamente (heróis -> inimigos).
-- [ ] Vitória aparece quando inimigos chegam a 0.
-- [ ] Derrota aparece quando heróis chegam a 0.
-- [ ] Botão Reiniciar/Trocar Cenário funciona.
-- [ ] Console sem erro crítico novo.
+- [ ] Turno passa corretamente (herois -> inimigos).
+- [ ] Vitoria aparece quando inimigos chegam a 0.
+- [ ] Derrota aparece quando herois chegam a 0.
+- [ ] Botao Reiniciar/Trocar Cenario funciona.
+- [ ] Console sem erro critico novo.
 
-## Evidências
-- Data: 2026-12-17
-- Execução: não executada (assets importados; aguardando Play/validação no Unity)
-- Resultado: pendente
-- Falhas: n/d
+## Evidencias
+- 2026-12-17: prototipo criado (scripts + cena). Nao executado. Pendente.
+- 2026-12-18: codigo atualizado para usar prefabs importados (RPG Tiny Hero Duo + SimpleNaturePack) com fallback. **Nao executado/nao compilado no Unity nesta sessao.** Pendente Play/teste real.
+- Resultado: PENDENTE
+- Falhas conhecidas: nenhuma confirmada (sem teste real).
