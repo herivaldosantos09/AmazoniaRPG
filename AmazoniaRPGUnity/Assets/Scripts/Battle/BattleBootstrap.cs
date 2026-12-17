@@ -66,9 +66,9 @@ namespace AmazoniaRPG.Battle
             BuildScenarioProps(scenario);
 
             var heroesRoot = new GameObject("HeroesRoot").transform;
-            heroesRoot.position = new Vector3(0, 0.5f, -2.5f);
+            heroesRoot.position = new Vector3(0, 0f, -2.5f);
             var enemiesRoot = new GameObject("EnemiesRoot").transform;
-            enemiesRoot.position = new Vector3(0, 0.5f, 2.5f);
+            enemiesRoot.position = new Vector3(0, 0f, 2.5f);
 
             // UI
             var canvasGo = new GameObject("BattleCanvas");
