@@ -9,3 +9,14 @@ Builds/
 *.csproj
 *.sln
 *.user
+
+# Unity project generated
+AmazoniaRPGUnity/[Ll]ibrary/
+AmazoniaRPGUnity/[Tt]emp/
+AmazoniaRPGUnity/[Oo]bj/
+AmazoniaRPGUnity/[Bb]uild/
+AmazoniaRPGUnity/[Bb]uilds/
+AmazoniaRPGUnity/[Ll]ogs/
+AmazoniaRPGUnity/[Uu]ser[Ss]ettings/
+AmazoniaRPGUnity/.vs/
+
