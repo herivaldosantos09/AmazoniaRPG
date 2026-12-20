@@ -27,6 +27,8 @@ namespace AmazoniaRPG.V010
         /// <summary>Se verdadeiro, o próximo dano recebido é reduzido em 50%.</summary>
         public bool IsDefending { get; private set; }
 
+        private bool _cooldownJustStarted;
+
         public bool IsAlive => HP > 0;
         public float HPPercent => MaxHP <= 0 ? 0f : (float)HP / MaxHP;
         public bool CanUseSpecial => SpecialCooldown <= 0;
@@ -61,11 +63,28 @@ namespace AmazoniaRPG.V010
         public void SetDefending(bool value) => IsDefending = value;
         public void GainEnergy(int amount) => Energy = Math.Min(MaxEnergy, Energy + Math.Max(0, amount));
         public void ConsumeAllEnergy() => Energy = 0;
-        public void StartSpecialCooldown(int turns) => SpecialCooldown = Math.Max(0, turns);
-
-        /// <summary>Chamado no início de cada turno próprio: reduz a recarga do Especial.</summary>
-        public void TickTurnStart()
+        public void StartSpecialCooldown(int turns)
         {
+            SpecialCooldown = Math.Max(0, turns);
+            _cooldownJustStarted = SpecialCooldown > 0;
+        }
+
+        /// <summary>
+        /// Início do turno próprio: a postura de Defesa não consumida expira
+        /// (vale apenas até o próximo turno da própria unidade).
+        /// </summary>
+        public void BeginTurn()
+        {
+            IsDefending = false;
+        }
+
+        /// <summary>
+        /// Fim do turno próprio: reduz a recarga do Especial. No turno em que o Especial
+        /// é usado a recarga não diminui, então ele fica bloqueado nos 3 turnos seguintes.
+        /// </summary>
+        public void EndTurn()
+        {
+            if (_cooldownJustStarted) { _cooldownJustStarted = false; return; }
             if (SpecialCooldown > 0) SpecialCooldown--;
         }
 
